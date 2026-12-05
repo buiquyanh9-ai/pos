@@ -44,16 +44,29 @@ export function ShiftScreen({ onOpened, onClosed, closeThenLogout }: { onOpened?
   );
 }
 
+/** Most cash a shift may start with (VND); the server enforces the same rule. */
+const MAX_OPENING_CASH = 2_000_000;
+
+/** Why an opening amount is not accepted, or '' when it is fine. */
+function openingCashError(v: number): string {
+  if (v < 0) return 'Tiền đầu ca không được âm';
+  if (v % 1000 !== 0) return 'Tiền đầu ca phải là số tròn nghìn';
+  if (v > MAX_OPENING_CASH) return `Vượt giới hạn: tiền đầu ca tối đa ${money(MAX_OPENING_CASH)}`;
+  return '';
+}
+
 function OpenForm({ userName, onOpened }: { userName: string; onOpened: () => void }) {
   const [cash, setCash] = useState(0);
   const [busy, setBusy] = useState(false);
+  const cashError = openingCashError(cash);
   return (
     <div className="shift-grid2">
       <section className="shift-card">
         <span className="eyebrow">KÉT TIỀN</span>
         <h1>Mở ca mới</h1>
         <p className="muted">{userName} · nhập số tiền mặt đang có trong két. Cần mở ca trước khi bán hàng.</p>
-        <div className="amount">{money(cash)}</div>
+        <div className={cashError ? 'amount error-text' : 'amount'}>{money(cash)}</div>
+        {cashError && <p className="error-text strong">{cashError}</p>}
         <div className="quick">
           {[0, 300_000, 500_000, 1_000_000, 2_000_000].map((v) => (
             <button key={v} className={cash === v ? 'chip active' : 'chip'} onClick={() => setCash(v)}>
@@ -63,7 +76,7 @@ function OpenForm({ userName, onOpened }: { userName: string; onOpened: () => vo
         </div>
         <button
           className="btn primary big full"
-          disabled={busy}
+          disabled={busy || !!cashError}
           onClick={async () => {
             setBusy(true);
             try {
@@ -82,8 +95,8 @@ function OpenForm({ userName, onOpened }: { userName: string; onOpened: () => vo
       </section>
       <section className="shift-card">
         <h3>Nhập số tiền</h3>
-        <Numpad value={cash} onChange={setCash} />
-        <p className="muted small">Mẹo: đếm tiền đầu ca theo mệnh giá ở mục Đóng ca của ca trước để khớp số.</p>
+        <Numpad value={cash} onChange={setCash} max={99_999_999} />
+        <p className="muted small">Số tròn nghìn, tối đa {money(MAX_OPENING_CASH)}. Mẹo: đếm tiền đầu ca theo mệnh giá ở mục Đóng ca của ca trước để khớp số.</p>
       </section>
     </div>
   );

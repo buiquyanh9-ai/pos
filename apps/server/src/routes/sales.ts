@@ -7,6 +7,9 @@ import { createNotification } from '../notifications.ts';
 import { expectedCash, rowToShift, summarize } from '../reports.ts';
 import { HttpError, MAX_MONEY, bad, int, isoDate, reqInt, reqStr, str } from '../validate.ts';
 
+/** Most cash a shift may start with (VND). Mirrored in the POS open-shift form. */
+const MAX_OPENING_CASH = 2_000_000;
+
 export const PAYMENT_METHODS = ['cash', 'card', 'transfer'] as const;
 export const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery'] as const;
 
@@ -233,7 +236,11 @@ export function salesRoutes(db: DB) {
 
   r.post('/shifts/open', allow('cashier'), (req, res) => {
     const deviceId = reqStr(req.body?.deviceId, 'deviceId', 64);
-    const openingCash = int(req.body?.openingCash, 'openingCash', { optional: true, min: 0, max: MAX_MONEY }) ?? 0;
+    const openingCash = int(req.body?.openingCash, 'openingCash', { optional: true, max: MAX_MONEY }) ?? 0;
+    // Shop rule: the float in the drawer is a whole number of thousands, never negative, at most 2 million.
+    if (openingCash < 0) throw bad('Tiền đầu ca không được âm');
+    if (openingCash % 1000 !== 0) throw bad('Tiền đầu ca phải là số tròn nghìn');
+    if (openingCash > MAX_OPENING_CASH) throw bad('Tiền đầu ca tối đa 2.000.000 đ');
     const cashierId = actorId(req) ?? reqStr(req.body?.cashierId, 'cashierId', 64);
     const id = randomUUID();
     tx(db, () => {

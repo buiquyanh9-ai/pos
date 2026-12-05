@@ -154,6 +154,13 @@ test('void and refund need a reason and happen only once; refund records the amo
   assert.ok(n.some((x: { type: string }) => x.type === 'order.voided') && n.some((x: { type: string }) => x.type === 'order.refunded'));
 });
 
+test('shift: opening cash must be whole thousands between 0 and 2 million', async () => {
+  for (const openingCash of [3000001, 2001000, -1000, 300500]) {
+    const r = await call('POST', '/shifts/open', { deviceId: 'pos-limit', openingCash }, 'cashier');
+    assert.equal(r.status, 400, `openingCash ${openingCash} should be refused`);
+  }
+});
+
 test('shift: open, sell cash, close with counted cash, report and notification', async () => {
   const open = await call('POST', '/shifts/open', { deviceId: 'pos-shift', openingCash: 500000 }, 'cashier');
   assert.equal(open.status, 201);
