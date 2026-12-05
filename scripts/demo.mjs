@@ -4,6 +4,7 @@
 //   --keep        keep the demo database from the last run instead of starting fresh
 //   --no-android  do not start the Android emulator (the web POS opens instead)
 //   --web         also open the web POS in a browser window
+//   --boss        also open Boss (localhost) in a phone-sized window on the right; POS takes the left side
 // Close the window / Ctrl+C = stop everything this script started.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -98,6 +99,15 @@ function openWindow(url, { width, height, x, y, profile, maximized = false }) {
   }).unref();
 }
 
+// Working area of the PRIMARY display (laptop screen, not the projector), in the same units Chrome uses.
+function primaryArea() {
+  const fallback = { x: 0, y: 0, w: 1536, h: 816 };
+  if (!win) return fallback;
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $a=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "$($a.X) $($a.Y) $($a.Width) $($a.Height)"'], { encoding: 'utf8' });
+  const [x, y, w, h] = String(r.stdout).trim().split(/\s+/).map(Number);
+  return w > 0 && h > 0 ? { x, y, w, h } : fallback;
+}
+
 // ---------------------------------------------------------------- Android emulator (optional)
 const sdk = process.env.ANDROID_HOME ?? (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Android', 'Sdk') : '');
 const adb = () => join(sdk, 'platform-tools', win ? 'adb.exe' : 'adb');
@@ -155,13 +165,13 @@ if (!existsSync(join(root, 'apps', 'pos', 'dist', 'index.html')) || !existsSync(
 
 if (!args.has('--keep')) {
   for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) rmSync(f, { force: true });
-  log('Tạo dữ liệu demo mới (14 ngày bán hàng mẫu, hôm nay bắt đầu từ 0đ)...');
+  log('Tạo dữ liệu demo mới (30 ngày bán hàng mẫu, mỗi ngày 5–7 triệu; hôm nay có sẵn vài triệu đến giờ hiện tại)...');
 }
 
 // No --env-file: the demo must not pick up the shop's real settings (push keys, API key...).
 run('máy chủ', process.execPath, ['src/index.ts'], {
   cwd: serverDir,
-  env: { ...process.env, PORT: String(PORT), DB_PATH: dbPath, SEED: '1', SEED_DEMO_SALES: '1', SHOPFLOW_API_KEY: '', FCM_SERVICE_ACCOUNT: '' },
+  env: { ...process.env, PORT: String(PORT), DB_PATH: dbPath, SEED: '1', SEED_DEMO_SALES: '1', SEED_DEMO_DAYS: '30', SEED_DEMO_DAILY: '5000000-7000000', SEED_DEMO_TODAY: '2500000-4000000', SHOPFLOW_API_KEY: '', FCM_SERVICE_ACCOUNT: '' },
 });
 run('máy in ảo', process.execPath, [join('scripts', 'virtual-printer.cjs'), String(PRINTER_PORT)]);
 
@@ -181,7 +191,14 @@ const publicOk = await fetch(`${PUBLIC_URL}/api/health`, { signal: AbortSignal.t
 // The POS shown on the laptop is the Android POS app in the emulator (like a real POS device);
 // the web POS opens only with --web or when there is no Android SDK. Boss = presenter's own phone.
 const hasAndroid = Boolean(sdk) && existsSync(emulatorBin()) && existsSync(adb()) && !args.has('--no-android');
-if (args.has('--web') || !hasAndroid) {
+const showPos = args.has('--web') || !hasAndroid;
+if (args.has('--boss')) {
+  // POS on the left, Boss as a phone on the right, both on the laptop's own screen.
+  const a = primaryArea();
+  const bossW = Math.min(480, Math.round(a.w * 0.3));
+  if (showPos) openWindow(`${local}/pos/`, { width: a.w - bossW, height: a.h, x: a.x, y: a.y, profile: 'pos' });
+  openWindow(`${local}/boss/`, { width: bossW, height: a.h, x: a.x + a.w - bossW, y: a.y, profile: 'boss' });
+} else if (showPos) {
   openWindow(`${local}/pos/`, { width: 1280, height: 800, x: 0, y: 0, profile: 'pos', maximized: true });
 }
 
@@ -190,11 +207,10 @@ log('==============================================================');
 log('  ĐÃ CHẠY. Giữ cửa sổ này mở trong lúc demo; ĐÓNG = TẮT HẾT.');
 log('--------------------------------------------------------------');
 log(hasAndroid ? '  POS  (laptop):           app ShopFlow POS trên máy ảo Android' : `  POS  (laptop):           ${local}/pos/`);
-log(
-  publicOk
-    ? `  Boss (ĐIỆN THOẠI của bạn): ${PUBLIC_URL}/boss/`
-    : `  [!] Link ${PUBLIC_URL} chưa vào được: kiểm tra dịch vụ cloudflared / mạng.\n      Tạm thời dùng điện thoại chung wifi: http://<IP laptop>:${PORT}/boss/ (IP ở dòng "LAN:" phía trên)`,
-);
+if (args.has('--boss')) log(`  Boss (laptop, bên phải):  ${local}/boss/   <- dùng cửa sổ này khi trình chiếu`);
+log(`  Boss trên điện thoại (chung wifi): http://<IP laptop>:${PORT}/boss/ (IP ở dòng "LAN:" phía trên)`);
+// The public tunnel now runs on the VPS, so this link shows the shop's REAL server, not the demo.
+log(`  [!] KHÔNG dùng ${PUBLIC_URL} khi demo: link đó trỏ vào máy chủ THẬT của quán${publicOk ? '' : ' (hiện cũng chưa vào được)'}.`);
 log(`  Máy in ảo: cổng ${PRINTER_PORT}, hoá đơn lưu ở output/virtual-printer/`);
 log('--------------------------------------------------------------');
 log('  Tài khoản MẪU:');

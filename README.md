@@ -159,11 +159,11 @@ Lần chạy đầu, máy chủ tự tạo cơ sở dữ liệu `apps/server/dat
 
 Bấm đúp **`Demo ShopFlow.cmd`** (hoặc `npm run demo`). Script [scripts/demo.mjs](scripts/demo.mjs) sẽ:
 
-- chạy máy chủ ở cổng 4000 với **cơ sở dữ liệu mẫu riêng** `apps/server/data/demo.db` (tạo mới mỗi lần: 14 ngày bán hàng mẫu), không đụng dữ liệu thật;
+- chạy máy chủ ở cổng 4000 với **cơ sở dữ liệu mẫu riêng** `apps/server/data/demo.db` (tạo mới mỗi lần: 30 ngày bán hàng mẫu, mỗi ngày 5–7 triệu, hôm nay có sẵn 2,5–4 triệu tính đến giờ hiện tại), không đụng dữ liệu thật;
 - bật máy in ESC/POS ảo ở cổng 9100 (hoá đơn lưu ở `output/virtual-printer/`);
 - mở POS trên máy ảo Android nếu có Android SDK, nếu không thì mở POS bản web; mở Boss.
 
-Đóng cửa sổ demo là tắt hết. Tuỳ chọn: `--keep` (giữ dữ liệu demo lần trước), `--no-android` (mở POS bản web), `--web` (mở thêm POS bản web).
+Đóng cửa sổ demo là tắt hết. Tuỳ chọn: `--keep` (giữ dữ liệu demo lần trước), `--no-android` (mở POS bản web), `--web` (mở thêm POS bản web), `--boss` (mở thêm Boss bản localhost ở bên phải, POS bên trái, trên màn hình chính).
 
 ### Các lệnh
 
@@ -273,6 +273,9 @@ File `apps/server/.env` (không bắt buộc, xem mẫu ở `apps/server/.env.ex
 | `DB_PATH` | `./data/shopflow.db` | File SQLite |
 | `SEED` | `1` | `0` để không tạo dữ liệu mẫu |
 | `SEED_DEMO_SALES` | `0` | `1` để thêm 14 ngày bán hàng mẫu khi khởi động |
+| `SEED_DEMO_DAYS` | `14` | Số ngày bán hàng mẫu (demo dùng `30`) |
+| `SEED_DEMO_DAILY` | (trống) | Khoảng doanh thu thuần mỗi ngày, ví dụ `5000000-7000000` |
+| `SEED_DEMO_TODAY` | (trống) | Thêm đơn mẫu cho hôm nay trong các giờ đã qua, ví dụ `2500000-4000000` |
 | `TZ_OFFSET_MIN` | `420` | Múi giờ của quán, tính bằng phút (UTC+7) |
 | `DAY_SUMMARY_HOUR` | `22` | Giờ gửi thông báo tổng kết cuối ngày |
 | `FCM_SERVICE_ACCOUNT` | *(trống)* | File JSON service account Firebase, bật thông báo đẩy khi app Boss đang đóng |
