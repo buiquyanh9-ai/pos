@@ -18,7 +18,14 @@ if (process.env.SEED !== '0') seedIfEmpty(db);
 // The shop's menu file (product/z.product) is the source of truth for products and tables.
 if (process.env.MENU_SYNC !== '0') watchMenu(db);
 // Demo sales sell the imported menu, so they run after it.
-if (process.env.SEED !== '0' && process.env.SEED_DEMO_SALES === '1') seedDemoSales(db);
+// SEED_DEMO_DAYS: how many past days; SEED_DEMO_DAILY="5000000-7000000": net revenue range per day.
+if (process.env.SEED !== '0' && process.env.SEED_DEMO_SALES === '1') {
+  const [min, max] = (process.env.SEED_DEMO_DAILY ?? '').split('-').map(Number);
+  // SEED_DEMO_TODAY="2500000-4000000": also sales earlier today (only finished hours), so Boss does not start at 0.
+  const [tMin, tMax] = (process.env.SEED_DEMO_TODAY ?? '').split('-').map(Number);
+  seedDemoSales(db, Number(process.env.SEED_DEMO_DAYS) || 14, 42, min > 0 && max >= min ? { min, max } : undefined,
+    tMin > 0 && tMax >= tMin ? { min: tMin, max: tMax } : undefined);
+}
 
 // End-of-day summary notification, once per local day after DAY_SUMMARY_HOUR.
 function daySummaryTick() {

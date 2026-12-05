@@ -95,7 +95,7 @@ function seedCafeFixture(db: DB) {
 
 /** Generate realistic-looking SAMPLE sales for the last `days` days (device "demo-seed", note "[MẪU]"),
  *  so reports and the Boss app have something to show. */
-export function seedDemoSales(db: DB, days = 14, seed = 42) {
+export function seedDemoSales(db: DB, days = 14, seed = 42, dailyRevenue?: { min: number; max: number }, today?: { min: number; max: number }) {
   if (getSetting(db, 'demo_sales') === '1') return 0;
   let s = seed;
   const rand = () => ((s = (s * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
@@ -115,12 +115,22 @@ export function seedDemoSales(db: DB, days = 14, seed = 42) {
   const cashierOf = (hour: number) => (hour < 14 ? { id: 'u-thungan', name: 'Kim' } : { id: 'u-thungan2', name: 'Minh' });
   let count = 0;
   tx(db, () => {
-    for (let d = days; d >= 1; d--) {
-      const day = new Date();
+    const localNow = new Date(Date.now() + 7 * 3600_000);
+    for (let d = days; d >= (today ? 0 : 1); d--) {
+      // Shop calendar day (UTC+7), so "yesterday" is right even when run before 07:00.
+      const day = new Date(localNow);
       day.setUTCDate(day.getUTCDate() - d);
+      // Today (d = 0): only hours already finished, so no order is in the future.
+      const dayHours = d === 0 ? hours.filter((h) => h < localNow.getUTCHours()) : hours;
+      if (!dayHours.length) continue;
+      const range = d === 0 ? today : dailyRevenue;
       const nOrders = 45 + Math.floor(rand() * 30) + (day.getUTCDay() % 6 === 0 ? 20 : 0);
-      for (let k = 0; k < nOrders; k++) {
-        const hour = pick(hours);
+      // Target mode: keep adding orders until the day's net revenue reaches a random target in [min, max - headroom].
+      // The last order can overshoot by at most one bill, so leave ~400k headroom below max.
+      const target = range ? range.min + rand() * Math.max(0, range.max - 400_000 - range.min) : 0;
+      let net = 0;
+      for (let k = 0; range ? net < target : k < nOrders; k++) {
+        const hour = pick(dayHours);
         // Local (UTC+7) time of day -> UTC timestamp.
         const t = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour - 7, Math.floor(rand() * 60), Math.floor(rand() * 60));
         const lines = new Map<string, { p: (typeof products)[number]; qty: number }>();
@@ -156,7 +166,7 @@ export function seedDemoSales(db: DB, days = 14, seed = 42) {
           db.prepare("UPDATE orders SET status = 'refunded', refund_amount = total, status_reason = 'Khách đổi ý (mẫu)', status_at = ? WHERE id = ?").run(
             new Date(t + 600_000).toISOString(), id,
           );
-        }
+        } else net += total;
       }
     }
     setSetting(db, 'demo_sales', '1');
