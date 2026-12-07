@@ -165,6 +165,8 @@ Bấm đúp **`Demo ShopFlow.cmd`** (hoặc `npm run demo`). Script [scripts/dem
 
 Đóng cửa sổ demo là tắt hết. Tuỳ chọn: `--keep` (giữ dữ liệu demo lần trước), `--no-android` (mở POS bản web), `--web` (mở thêm POS bản web), `--boss` (mở thêm Boss bản localhost ở bên phải, POS bên trái, trên màn hình chính).
 
+**Demo trên máy chủ (điện thoại vào được qua 4G):** bấm đúp **`Demo ShopFlow Online.cmd`** (script [scripts/demo-online.mjs](scripts/demo-online.mjs)). Script SSH vào máy chủ demo riêng (chạy `shopflow-demo-reset` để tạo lại dữ liệu mẫu), rồi mở POS bên trái và Boss bên phải từ địa chỉ demo. Cấu hình: `DEMO_URL` (địa chỉ demo), `DEMO_VPS` (host SSH, mặc định alias `shopflow-vps` trong `~/.ssh/config`). Tuỳ chọn `--no-reset` giữ dữ liệu demo hiện có.
+
 ### Các lệnh
 
 | Lệnh | Tác dụng |
