@@ -4,6 +4,8 @@
 
 <h1 align="center">ShopFlow</h1>
 
+<p align="center"><a href="https://github.com/buiquyanh9-ai/pos/actions/workflows/ci.yml"><img src="https://github.com/buiquyanh9-ai/pos/actions/workflows/ci.yml/badge.svg" alt="CI" /></a></p>
+
 <p align="center">
   Hệ thống bán hàng cho cửa hàng ăn uống, gồm <b>ứng dụng POS</b> tại quầy và <b>ứng dụng giám sát từ xa</b> cho chủ cửa hàng.
 </p>
@@ -322,9 +324,9 @@ npm test            # máy chủ (node:test) + POS và Boss (Vitest)
 npm run typecheck   # TypeScript cho cả ba ứng dụng
 ```
 
-Bộ kiểm thử gồm 51 ca, chạy trên cơ sở dữ liệu tạm trong bộ nhớ:
+Bộ kiểm thử gồm 52 ca, chạy trên cơ sở dữ liệu tạm trong bộ nhớ. GitHub Actions chạy `npm run typecheck` và `npm test` mỗi lần push:
 
-- **Máy chủ (30 ca):** đăng nhập và phân quyền, tạo đơn, chống trùng khi gửi lại và gửi đồng thời, huỷ và hoàn tiền, ca và két tiền, hoá đơn mở và khoá lạc quan, báo cáo theo giờ và theo khoảng thời gian, thông báo, SSE, luồng E2E từ POS tới Boss, nạp thực đơn, ảnh món, lệnh in ESC/POS.
+- **Máy chủ (31 ca):** đăng nhập và phân quyền, tạo đơn, chống trùng khi gửi lại và gửi đồng thời, huỷ và hoàn tiền, ca và két tiền, hoá đơn mở và khoá lạc quan, báo cáo theo giờ và theo khoảng thời gian, thông báo, SSE, luồng E2E từ POS tới Boss, nạp thực đơn, ảnh món, lệnh in ESC/POS.
 - **POS (15 ca):** giỏ hàng và tính tiền, cài đặt máy chủ/thiết bị, tổng kết ca.
 - **Boss (6 ca):** tính khoảng thời gian báo cáo (theo giờ chính xác), tạo mã VietQR.
 
